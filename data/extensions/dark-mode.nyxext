@@ -1,0 +1,17 @@
+{
+ "nyxPackage": 1,
+ "manifest": {
+  "id": "nyx.dark",
+  "name": "وضع غامق لكل المواقع",
+  "version": "1.0.0",
+  "description": "بيقلب ألوان أي موقع لغامق، ويفضل فاكر اختيارك للموقع ده.",
+  "permissions": [
+   "page-content"
+  ],
+  "action": "dark-mode",
+  "icon": ""
+ },
+ "files": {
+  "README-ar.txt": "2KfZhNmI2LbYuSDYp9mE2LrYp9mF2YI6INio2YrYudmD2LMg2KPZhNmI2KfZhiDYp9mE2LXZgdit2Kkg2YPZhNmH2Kcg2YjZitiz2YrYqCDYp9mE2LXZiNixINmI2KfZhNmB2YrYr9mK2Ygg2KjYo9mE2YjYp9mG2YfYpyDYp9mE2KPYtdmE2YrYqdiMINmI2KjZitit2YHYuCDYp9iu2KrZitin2LHZgyDZhNmD2YQg2YXZiNmC2Lkg2YHYqNmK2LTYqti62YQg2YTZiNit2K/ZhyDYqNi52K8g2YPYr9mHLgo="
+ }
+}

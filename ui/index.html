@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data: https: http:; font-src 'self';" />
+<title>Nyx</title>
+<link rel="stylesheet" href="chrome.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="tabstrip">
+      <div class="brand" title="Nyx"><span class="brand-word">nyx</span><span class="brand-dot"></span></div>
+      <div class="tabs" id="tabs"></div>
+      <button class="tab-overflow" id="tabOverflow" hidden title="تبويبات مخفية" aria-label="Hidden tabs"></button>
+      <button class="icon-btn ghost" id="newTab" title="تبويب جديد  (Ctrl+T)" aria-label="New tab">
+        <svg viewBox="0 0 16 16"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+      </button>
+      <div class="drag"></div>
+      <button class="ask-nyx" id="askNyx" title="اسأل nyx  (Ctrl+Shift+S)" aria-label="Ask nyx">
+        <svg viewBox="0 0 16 16"><path d="M8 1.8l1.55 4.15L13.7 7.5l-4.15 1.55L8 13.2 6.45 9.05 2.3 7.5l4.15-1.55z"/></svg>
+        <span>اسأل nyx</span>
+      </button>
+      <div class="wc-sep"></div>
+      <div class="winctl">
+        <button class="wc" data-act="minimize" aria-label="Minimize"><svg viewBox="0 0 16 16"><path d="M3.5 8h9"/></svg></button>
+        <button class="wc" data-act="maximize" aria-label="Maximize"><svg viewBox="0 0 16 16"><rect x="3.8" y="3.8" width="8.4" height="8.4" rx="1.6"/></svg></button>
+        <button class="wc danger" data-act="close" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2"/></svg></button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="nav">
+        <button class="icon-btn" id="back" title="رجوع  (Alt+Left)" aria-label="Back" disabled>
+          <svg viewBox="0 0 16 16"><path d="M9.8 3.4L5.2 8l4.6 4.6"/></svg>
+        </button>
+        <button class="icon-btn" id="forward" title="تقدّم  (Alt+Right)" aria-label="Forward" disabled>
+          <svg viewBox="0 0 16 16"><path d="M6.2 3.4L10.8 8l-4.6 4.6"/></svg>
+        </button>
+        <button class="icon-btn" id="reload" title="إعادة تحميل  (Ctrl+R)" aria-label="Reload">
+          <svg viewBox="0 0 16 16" class="ic-reload"><path d="M12.6 8a4.6 4.6 0 1 1-1.35-3.25"/><path d="M12.9 2.9v3.1h-3.1"/></svg>
+          <svg viewBox="0 0 16 16" class="ic-stop"><path d="M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8"/></svg>
+        </button>
+      </div>
+
+      <form class="omnibox" id="omni" autocomplete="off">
+        <span class="scheme" id="scheme">
+          <svg viewBox="0 0 16 16" class="ic-lock"><rect x="4" y="7.1" width="8" height="5.9" rx="1.6"/><path d="M6.1 7.1V5.6a1.9 1.9 0 0 1 3.8 0v1.5"/></svg>
+          <svg viewBox="0 0 16 16" class="ic-globe"><circle cx="8" cy="8" r="5"/><path d="M3 8h10M8 3c1.5 1.6 1.5 8.4 0 10M8 3c-1.5 1.6-1.5 8.4 0 10"/></svg>
+        </span>
+        <input id="address" type="text" spellcheck="false" placeholder="ابحث في الويب أو اكتب رابطًا" autocomplete="off" />
+
+        <button type="button" class="icon-btn tiny" id="star" title="أضف إلى المفضلة  (Ctrl+D)" aria-label="Bookmark">
+          <svg viewBox="0 0 16 16" class="ic-star"><path d="M8 2.2l1.75 3.9 4.15.45-3.1 2.85.87 4.2L8 11.4l-3.67 2.2.87-4.2L2.1 6.55l4.15-.45z"/></svg>
+        </button>
+
+        <button type="button" class="shield" id="shield" title="مانع الإعلانات والمتتبعات" aria-label="Blocker">
+          <svg viewBox="0 0 16 16"><path d="M8 2.1l4.6 1.7v4.1c0 2.7-1.9 4.9-4.6 5.9-2.7-1-4.6-3.2-4.6-5.9V3.8z"/></svg>
+          <span id="shieldCount">0</span>
+        </button>
+      </form>
+
+      <button class="icon-btn" id="dlBtn" title="نزّل الفيديو" aria-label="Video download">
+        <svg viewBox="0 0 16 16"><path d="M8 2.6v7.2M5.1 7.1L8 10l2.9-2.9M3 12.6h10"/></svg>
+      </button>
+
+      <div class="ext-actions" id="extActions"></div>
+
+      <button class="icon-btn" id="extBtn" title="الإضافات" aria-label="Extensions">
+        <svg viewBox="0 0 16 16"><path d="M6.2 3.4a1.4 1.4 0 1 1 2.8 0h2.3v2.3a1.4 1.4 0 1 0 0 2.8v2.3H9a1.4 1.4 0 1 0-2.8 0H3.9V8.5a1.4 1.4 0 1 0 0-2.8V3.4z"/></svg>
+      </button>
+
+      <button class="icon-btn" id="sideBtn" title="لوحة nyx  (Ctrl+Shift+S)" aria-label="Side panel">
+        <svg viewBox="0 0 16 16"><rect x="2.4" y="3.2" width="11.2" height="9.6" rx="2"/><path d="M9.6 3.2v9.6"/></svg>
+      </button>
+
+      <button class="avatar" id="avatar" title="الملف الشخصي" aria-label="Profile">nyx</button>
+      <button class="icon-btn" id="menu" title="القائمة" aria-label="Menu">
+        <svg viewBox="0 0 16 16"><circle cx="8" cy="3.6" r="1.05"/><circle cx="8" cy="8" r="1.05"/><circle cx="8" cy="12.4" r="1.05"/></svg>
+      </button>
+    </div>
+
+    <div class="banner" id="banner" hidden>
+      <span class="banner-dot"></span>
+      <span id="bannerText"></span>
+      <button class="banner-btn" id="bannerBtn" hidden></button>
+      <button class="banner-x" id="bannerClose" aria-label="إغلاق">×</button>
+    </div>
+
+    <div class="progress" id="progress"><i></i></div>
+
+    <div class="lockscreen" id="lock" hidden>
+      <div class="lock-card">
+        <div class="lock-brand"><span class="brand-word">nyx</span><span class="brand-dot"></span></div>
+        <div class="lock-title">المتصفح مقفول</div>
+        <div class="lock-sub">اكتب الباسورد اللي ظبّطته عشان تفتح</div>
+        <form class="lock-form" id="lockForm" autocomplete="off">
+          <input id="lockPass" type="password" placeholder="الباسورد" autocomplete="current-password" spellcheck="false" />
+          <button type="submit" id="lockBtn">افتح</button>
+        </form>
+        <div class="lock-err" id="lockErr" hidden></div>
+        <div class="lock-foot">القفل بيمنع اللي يستخدم الجهاز من بعده. مش بيشفّر ملفاتك على القرص.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="chrome.js"></script>
+</body>
+</html>

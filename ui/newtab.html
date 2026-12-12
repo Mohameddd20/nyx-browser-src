@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data: https: http:; font-src 'self';" />
+<title>nyx</title>
+<link rel="stylesheet" href="newtab.css" />
+</head>
+<body>
+  <div class="grain"></div>
+
+  <main class="wrap">
+    <div class="brand"><span class="w">nyx</span><span class="d"></span></div>
+    <h1 id="greet">أهلاً</h1>
+    <p class="sub" id="sub">مفيش تاب مفتوح. ابدأ من هنا.</p>
+
+    <form class="search" id="search">
+      <svg class="mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2l3 3"/></svg>
+      <input id="q" type="text" placeholder="ابحث في الويب أو اكتب رابط" autocomplete="off" spellcheck="false" />
+      <button type="button" class="pill" id="askNyx">
+        <svg viewBox="0 0 16 16"><path d="M8 1.8l1.55 4.15L13.7 7.5l-4.15 1.55L8 13.2 6.45 9.05 2.3 7.5l4.15-1.55z"/></svg>
+        <span>اسأل nyx</span>
+      </button>
+    </form>
+
+    <section class="sites" id="sites" hidden>
+      <div class="sect"><span class="t">الأكثر زيارة</span><button type="button" class="a" id="allSites">كل المواقع</button></div>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="cards">
+      <button type="button" class="card" id="resumeCard" hidden>
+        <span class="ic"><svg viewBox="0 0 16 16"><path d="M3.2 4.4h9.6v7.2H3.2z"/><path d="M3.2 4.4l4.8 3.6 4.8-3.6"/></svg></span>
+        <span class="tx"><span class="k">كمّل من حيث ما وقفت</span><span class="v" id="resumeSub">—</span></span>
+      </button>
+      <button type="button" class="card" id="marksCard">
+        <span class="ic"><svg viewBox="0 0 16 16"><path d="M8 2.2l1.75 3.9 4.15.45-3.1 2.85.87 4.2L8 11.4l-3.67 2.2.87-4.2L2.1 6.55l4.15-.45z"/></svg></span>
+        <span class="tx"><span class="k">المفضلة</span><span class="v" id="marksSub">—</span></span>
+      </button>
+      <button type="button" class="card" id="askCard">
+        <span class="ic"><svg viewBox="0 0 16 16"><path d="M8 1.8l1.55 4.15L13.7 7.5l-4.15 1.55L8 13.2 6.45 9.05 2.3 7.5l4.15-1.55z"/></svg></span>
+        <span class="tx"><span class="k">اسأل nyx</span><span class="v">مساعد في الجنب</span></span>
+      </button>
+    </section>
+
+    <div class="foot" id="foot"></div>
+  </main>
+
+  <script src="newtab.js"></script>
+</body>
+</html>

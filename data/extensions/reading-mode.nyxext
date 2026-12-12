@@ -1,0 +1,17 @@
+{
+ "nyxPackage": 1,
+ "manifest": {
+  "id": "nyx.reading",
+  "name": "وضع القراءة",
+  "version": "1.0.0",
+  "description": "بيشيل كل حاجة حوالين المقال ويسيب النص في صفحة هادية بحجم قراية.",
+  "permissions": [
+   "page-content"
+  ],
+  "action": "reading-mode",
+  "icon": ""
+ },
+ "files": {
+  "README-ar.txt": "2YjYtti5INin2YTZgtix2KfYodipOiDYqNmK2K7Yqtin2LEg2YXZg9in2YYg2KfZhNmF2YLYp9mEINmB2Yog2KfZhNi12YHYrdip2Iwg2KjZiti02YrZhCDYp9mE2YLZiNin2KbZhSDZiNin2YTYpdi52YTYp9mG2KfYqiDZiNin2YTYtdmI2LEg2KfZhNis2KfZhtio2YrYqdiMINmI2KjZitiz2YrYqCDYp9mE2LnZhtmI2KfZhiDZiNin2YTZhti1INmB2Yog2LXZgdit2Kkg2YjYp9it2K/YqSDZh9in2K/ZitipLiDYp9mE2K7YsdmI2Kwg2KjYstix2KfYsSDYo9mIIEVzYyDYqNmK2LHYrNmR2Lkg2KfZhNi12YHYrdipINiy2Yog2YXYpyDZg9in2YbYqi4K"
+ }
+}

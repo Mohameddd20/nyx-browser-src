@@ -1,0 +1,19 @@
+{
+  "nyxPackage": 1,
+  "manifest": {
+    "id": "nyx.fullpage",
+    "name": "لقطة صفحة كاملة",
+    "version": "1.0.0",
+    "description": "بتاخد صورة PNG للصفحة كلها من فوق لتحت وتحفظها في التنزيلات.",
+    "permissions": [
+      "page-content",
+      "downloads"
+    ],
+    "action": "capture-full-page",
+    "icon": ""
+  },
+  "files": {
+    "README-ar.txt": "2KXYttin2YHYqSBueXgg2YTZhNmC2LfYqSDYp9mE2LXZgdit2Kkg2KfZhNmD2KfZhdmE2KkuCtio2KrYtNiq2LrZhCDZhdmGINiy2LHYp9ixICLYtNi62ZHZhCIg2YHZiiDYtdmB2K3YqSDYp9mE2KXYttin2YHYp9iqLgrYqNiq2YjYs9mR2Lkg2YXYs9in2K3YqSDYp9mE2LnYsdi2INmF2KTZgtiq2YvYpyDZhNit2K8g2LfZiNmEINin2YTYtdmB2K3YqdiMINio2KrYp9iu2K8g2KfZhNmE2YLYt9ip2Iwg2YjYqNiq2LHYrNmR2Lkg2KfZhNi52LHYtiDYstmKINmF2Kcg2YPYp9mGLgo=",
+    "action.js": "Ly8gbnl4IGFjdGlvbjogY2FwdHVyZS1mdWxsLXBhZ2UKLy8gVGhlIGJyb3dzZXIgcnVucyB0aGUgY2FwdHVyZSBpbiB0aGUgbWFpbiBwcm9jZXNzOyB0aGlzIGZpbGUgZG9jdW1lbnRzIHRoZSBhY3Rpb24KLy8gZm9yIGFueW9uZSByZWFkaW5nIHRoZSBwYWNrYWdlLgptb2R1bGUuZXhwb3J0cyA9IHsgYWN0aW9uOiAnY2FwdHVyZS1mdWxsLXBhZ2UnIH07Cg=="
+  }
+}

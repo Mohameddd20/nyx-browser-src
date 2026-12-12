@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; font-src 'self';" />
+<title>أهلاً في nyx</title>
+<link rel="stylesheet" href="welcome.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="mark"><b>nyx</b><i></i></div>
+
+    <section id="step1">
+      <h1>جهّز ملفك الشخصي في nyx</h1>
+      <p class="sub">ملف شخصي محلي على الجهاز ده. مفيش حساب خارجي، ومفيش مزامنة، ومفيش حاجة بتطلع من جهازك.</p>
+      <div class="actions">
+        <button type="button" class="primary" id="start">يلا نبدأ</button>
+        <button type="button" class="ghost" id="skip">متابعة بدون حساب</button>
+      </div>
+    </section>
+
+    <section id="step2" hidden>
+      <h1>اسمك إيه؟</h1>
+      <p class="sub">بيظهر في أعلى المتصفح بس. تقدر تغيّره في أي وقت من الإعدادات.</p>
+      <label class="lbl" for="name">الاسم</label>
+      <input id="name" class="field" type="text" placeholder="محمد" autocomplete="off" />
+      <p class="lbl">الثيم</p>
+      <div class="themes" id="themes">
+        <button type="button" class="sw" data-theme="dark"><span class="dot dark"></span>غامق</button>
+        <button type="button" class="sw" data-theme="light"><span class="dot light"></span>فاتح</button>
+        <button type="button" class="sw" data-theme="system"><span class="dot system"></span>زي النظام</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="done">تم</button>
+        <button type="button" class="ghost" id="back">رجوع</button>
+      </div>
+    </section>
+
+    <section id="step3" hidden>
+      <h1>اختار نسختك</h1>
+      <p class="sub">نفس المتصفح، نفس الحماية. الفرق في المساعد والتوفير في الرام. تقدر تغيّرها في أي وقت من الإعدادات.</p>
+      <div class="modes" id="modes">
+        <button type="button" class="mode" data-mode="lite">
+          <span class="mode-top"><span class="mode-name">Lite</span><span class="mode-tag">للأجهزة الضعيفة</span></span>
+          <span class="mode-line">بدون مساعد وبدون تلخيص وبدون تنزيل فيديو</span>
+          <span class="mode-line">التابات بتنوّم بعد ٥ دقايق</span>
+          <span class="mode-line">أخف في الرام وأسرع في الفتح</span>
+        </button>
+        <button type="button" class="mode on" data-mode="pro">
+          <span class="mode-top"><span class="mode-name">Pro</span><span class="mode-tag">كل حاجة</span></span>
+          <span class="mode-line">المساعد والتلخيص والترجمة</span>
+          <span class="mode-line">تنزيل الفيديو والتابات بتنوّم بعد ٣٠ دقيقة</span>
+          <span class="mode-line">فيديوهات محمية بـ DRM</span>
+        </button>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="finish">يلا</button>
+        <button type="button" class="ghost" id="back2">رجوع</button>
+      </div>
+    </section>
+  </main>
+  <script src="welcome.js"></script>
+</body>
+</html>
