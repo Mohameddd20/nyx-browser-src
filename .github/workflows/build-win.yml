@@ -40,6 +40,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: .github/RELEASE-BODY-ar.md
           files: |
             release/Nyx-Browser-Setup.exe
             release/latest.yml
