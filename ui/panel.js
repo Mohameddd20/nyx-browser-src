@@ -129,7 +129,9 @@ function render() {
     const r = el('div', 'row');
     const text = el('div');
     text.appendChild(el('div', 'label', 'الحجب على هذا الموقع'));
-    text.appendChild(el('div', 'sub', data.blockerOnSite ? 'شغّال' : 'متوقف'));
+    text.appendChild(el('div', 'sub', data.blockerOnSite
+      ? 'شغّال'
+      : (data.blockerGlobal === false ? 'مانع الإعلانات مقفول من الإعدادات' : 'إنت سمحت للموقع ده')));
     r.appendChild(text);
     const sw = el('button', 'switch' + (data.blockerOnSite ? ' on' : ''));
     sw.type = 'button';

@@ -12,6 +12,23 @@ const ChromeImport = require('./lib/chrome-import');
 const Lock = require('./lib/lock');
 
 const BOOT_T0 = Date.now();
+
+// A raw "Uncaught Exception" dialog is never acceptable for a normal user:
+// log it, and say something short in Arabic instead.
+let crashTold = false;
+function reportCrash(where, err) {
+  try { console.error('[crash]', where, err && err.stack ? err.stack : err); } catch (_) {}
+  if (crashTold) return;
+  crashTold = true;
+  setTimeout(() => { crashTold = false; }, 60000);
+  try {
+    if (typeof setBanner === 'function') {
+      setBanner({ kind: 'warn', version: '', text: 'حصلت مشكلة صغيرة في المتصفح واتصلحت لوحدها. لو حاجة مش شغالة، اقفل التاب وافتحها تاني.', action: '' });
+    }
+  } catch (_) {}
+}
+process.on('uncaughtException', (err) => reportCrash('uncaughtException', err));
+process.on('unhandledRejection', (err) => reportCrash('unhandledRejection', err));
 const TABSTRIP = 44;
 const TOOLBAR = 56;
 const BANNER_H = 36;
@@ -179,6 +196,7 @@ function pushState() {
     extActions: extList().filter((e) => e.enabled && e.pinned && e.action && e.action !== 'none')
       .map((e) => ({ id: e.id, name: e.name, action: e.action })),
     blockerOnSite: !!s.blocker && !s.allowlist.includes(site),
+    blockerGlobal: !!s.blocker,
     bookmarked: !!(t && bookmarks.get().some((b) => b.url === t.url)),
     engine: s.engine,
     theme: s.theme,
@@ -1064,6 +1082,7 @@ function panelState() {
     blockedTotal,
     blockerOn: !!s.blocker,
     blockerOnSite: !!s.blocker && !s.allowlist.includes(site),
+    blockerGlobal: !!s.blocker,
     engine: s.engine,
     theme: s.theme,
     bookmarked: !!(t && bookmarks.get().some((b) => b.url === t.url)),
@@ -2356,7 +2375,6 @@ ipcMain.handle('side:act', (_e, msg) => {
     case 'session-key': sessionKey = String(msg.value || '').trim(); pushSide(); return true;
     case 'forget-key': sessionKey = ''; pushSide(); return true;
     case 'chat-send': nyxChatSend(msg.text); return true;
-    case 'chat-unstick': nyxChat.busy = false; pushSide(); return true;
     case 'chat-clear':
       nyxChat.messages = []; nyxChat.lastCost = null; nyxChat.error = ''; saveChat(); pushSide(); return true;
     case 'chat-balance': return nyxBalance();
