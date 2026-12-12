@@ -330,7 +330,7 @@ function wireDrmWatch(tab) {
 
 function wireTab(tab) {
   const wc = tab.view.webContents;
-  wc.on('context-menu', () => { if (tab.id === activeId) showPageMenu(); });
+  wc.on('context-menu', (e, params) => { if (tab.id === activeId) showPageMenu(params || {}); });
   const set = (patch) => { Object.assign(tab, patch); schedulePush(); };
 
   wc.on('page-title-updated', (_e, title) => set({ title }));
@@ -2065,12 +2065,43 @@ async function viewSource() {
   }
 }
 
-function pageMenuItems() {
+function pageMenuItems(p) {
   const t = current();
   const s = settings.get();
+  const wc = t ? t.view.webContents : null;
+  const params = p || {};
   const canBack = !!(t && t.history.canGoBack());
   const canForward = !!(t && t.history.canGoForward());
-  const items = [
+  const sel = String(params.selectionText || '').trim();
+  const hasSel = !!sel;
+  const editable = !!params.isEditable;
+  const items = [];
+
+  if (editable || hasSel) {
+    if (editable) items.push({ label: 'قص', accelerator: 'Ctrl+X', enabled: hasSel && !!wc, click: () => wc.cut() });
+    items.push({ label: 'نسخ', accelerator: 'Ctrl+C', enabled: hasSel && !!wc, click: () => wc.copy() });
+    if (editable) {
+      let canPaste = false;
+      try { canPaste = clipboard.availableFormats().length > 0; } catch (_) {}
+      items.push({ label: 'لصق', accelerator: 'Ctrl+V', enabled: canPaste && !!wc, click: () => wc.paste() });
+    }
+    items.push({ label: 'تحديد الكل', accelerator: 'Ctrl+A', enabled: !!wc, click: () => wc.selectAll() });
+    items.push({ type: 'separator' });
+  }
+
+  if (params.linkURL) {
+    items.push({ label: 'نسخ عنوان الرابط', click: () => clipboard.writeText(params.linkURL) });
+    items.push({ label: 'فتح الرابط في تاب جديد', click: () => createTab(params.linkURL, { activate: true }) });
+    items.push({ type: 'separator' });
+  }
+
+  if (params.mediaType === 'image' && params.srcURL) {
+    items.push({ label: 'نسخ الصورة', click: () => { try { wc.copyImageAt(params.x, params.y); } catch (_) {} } });
+    items.push({ label: 'نسخ عنوان الصورة', click: () => clipboard.writeText(params.srcURL) });
+    items.push({ type: 'separator' });
+  }
+
+  items.push(
     { label: 'رجوع', accelerator: 'Alt+Left', enabled: canBack, click: () => back() },
     { label: 'تقدّم', accelerator: 'Alt+Right', enabled: canForward, click: () => forward() },
     { label: 'تحديث', accelerator: 'Ctrl+R', click: () => reload() },
@@ -2081,7 +2112,7 @@ function pageMenuItems() {
     { label: 'طباعة…', accelerator: 'Ctrl+P', enabled: !!(t && t.url && !t.internal), click: () => printPage() },
     { label: 'فتح في وضع القراءة', enabled: !!(t && t.url && !t.internal), click: () => openReadingMode() },
     { label: 'عرض مصدر الصفحة', accelerator: 'Ctrl+U', enabled: !!(t && t.url && !t.internal), click: () => viewSource() }
-  ];
+  );
   if (s.devtools) {
     items.push({ type: 'separator' });
     items.push({ label: 'فحص', accelerator: 'Ctrl+Shift+I', click: () => toggleDevtools() });
@@ -2089,9 +2120,9 @@ function pageMenuItems() {
   return items;
 }
 
-function showPageMenu() {
+function showPageMenu(params) {
   if (!win || win.isDestroyed()) return;
-  const menu = Menu.buildFromTemplate(pageMenuItems());
+  const menu = Menu.buildFromTemplate(pageMenuItems(params));
   menu.popup({ window: win });
 }
 
@@ -2375,6 +2406,7 @@ ipcMain.handle('side:act', (_e, msg) => {
     case 'session-key': sessionKey = String(msg.value || '').trim(); pushSide(); return true;
     case 'forget-key': sessionKey = ''; pushSide(); return true;
     case 'chat-send': nyxChatSend(msg.text); return true;
+    case 'chat-unstick': nyxChat.busy = false; pushSide(); return true;
     case 'chat-clear':
       nyxChat.messages = []; nyxChat.lastCost = null; nyxChat.error = ''; saveChat(); pushSide(); return true;
     case 'chat-balance': return nyxBalance();
