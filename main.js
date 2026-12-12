@@ -922,6 +922,15 @@ function go(text) {
   }
   const t = current();
   if (!t) { createTab(url, { activate: true }); return; }
+  // An internal page (newtab/welcome/settings…) keeps its own preload and its own
+  // navigation rules, so a web address typed there goes to a fresh tab. Loading it in
+  // place used to leave the tab flagged internal for good, which silently turned off
+  // the side panel, reading mode, the shield and save/print on that page.
+  if (t.internal) {
+    createTab(url, { activate: true });
+    closeTab(t.id);
+    return;
+  }
   t.view.webContents.loadURL(url).catch(() => {});
   t.view.webContents.focus();
 }
@@ -1262,12 +1271,34 @@ async function sidePrepare(mode) {
   if (!t || !t.url || t.internal || t.url.startsWith('file:')) {
     return sideFail(mode, 'اللوحة بتشتغل على صفحات الويب. افتح صفحة عادية وجرب تاني.');
   }
+  // Pick the block that actually holds the article, not the first <main> on the page:
+  // news sites often put a scores/nav widget there, and summarising that is worse than failing.
   const js = [
     '(() => {',
-    '  const el = document.querySelector(' + JSON.stringify('article, main, [role="main"]') + ') || document.body;',
-    '  if (!el) return null;',
-    '  const text = (el.innerText || "").trim();',
-    '  return { title: document.title || "", url: location.href, text };',
+    '  const clean = (t) => String(t || "").replace(/\\u00a0/g, " ").replace(/[ \\t]+/g, " ").replace(/\\n{3,}/g, "\\n\\n").trim();',
+    '  const drop = (root) => {',
+    '    const clone = root.cloneNode(true);',
+    '    clone.querySelectorAll("nav, aside, header, footer, script, style, noscript, form, iframe").forEach((n) => n.remove());',
+    '    return clone;',
+    '  };',
+    '  const cands = [];',
+    '  const push = (el, weight) => { if (el && el.nodeType === 1) cands.push({ el, weight }); };',
+    '  document.querySelectorAll("article").forEach((e) => push(e, 3));',
+    '  document.querySelectorAll("[itemprop=articleBody], .article-body, .articleBody, .post-content, .entry-content, .story-body").forEach((e) => push(e, 3));',
+    '  document.querySelectorAll("main, [role=main]").forEach((e) => push(e, 1));',
+    '  push(document.body, 0);',
+    '  const title = clean(document.title);',
+    '  const tw = title.split(/[\\s\\-\\|:،]+/).filter((w) => w.length > 3).slice(0, 4);',
+    '  let best = null;',
+    '  for (const c of cands) {',
+    '    const text = clean(drop(c.el).innerText);',
+    '    if (text.length < 200) continue;',
+    '    const hits = tw.filter((w) => text.includes(w)).length;',
+    '    const score = Math.min(text.length, 20000) / 100 + hits * 400 + c.weight * 300;',
+    '    if (!best || score > best.score) best = { text, score, hits, len: text.length };',
+    '  }',
+    '  if (!best) return { title, url: location.href, text: "", hits: 0 };',
+    '  return { title, url: location.href, text: best.text, hits: best.hits, words: tw.length, len: best.len };',
     '})()'
   ].join(' ');
   let r = null;
@@ -1276,6 +1307,17 @@ async function sidePrepare(mode) {
     return sideFail(mode, 'مقدرتش أطلع نص من الصفحة دي. يمكن الصفحة لسه بتحمل أو محتواها مش نص.');
   }
   const full = r.text;
+  // If the text does not look like the page the person is reading, say so instead of
+  // summarising something else. Too short, or the title's words are nowhere in it.
+  if (!full || full.length < 400) {
+    logExtract(r.url || t.url, r.title, full, 'too-short');
+    return sideFail(mode, 'مقدرتش أقرا الصفحة دي. يمكن لسه بتحمل أو المحتوى مش نص. جرّب تاني بعد لحظة.');
+  }
+  if (r.words >= 2 && !r.hits) {
+    logExtract(r.url || t.url, r.title, full, 'title-mismatch');
+    return sideFail(mode, 'النص اللي لقيته في الصفحة مش هو المقال اللي قدامك. مقدرتش أقراها بأمان، فمش هخمّن.');
+  }
+  logExtract(r.url || t.url, r.title, full, 'ok');
   const text = full.slice(0, SIDE_MAX);
   sideState = {
     status: 'preview',
@@ -1288,7 +1330,7 @@ async function sidePrepare(mode) {
       host: hostOf(r.url) || hostOf(t.url),
       title: r.title || hostOf(r.url) || 'صفحة'
     },
-    pending: { text, title: r.title, url: r.url }
+    pending: { text, title: r.title, url: r.url, excerpt: text.slice(0, 280) }
   };
   pushSide();
 }
@@ -1296,6 +1338,14 @@ async function sidePrepare(mode) {
 /* The assistant can run on nyx's own backend with the same key the chat panel uses,
    so a page summary is spent from his existing credits. The instruction has to travel
    inside the message: the endpoint takes { message, lang, history } and has no system role. */
+function logExtract(url, title, text, verdict) {
+  try {
+    const dir = app.getPath('userData');
+    fs.appendFileSync(path.join(dir, 'nyx-extract.log'),
+      new Date().toISOString() + ' ' + verdict + ' len=' + String(text || '').length + ' url=' + (url || '') + '\nTITLE: ' + (title || '') + '\n---\n' + String(text || '').slice(0, 4000) + '\n===\n');
+  } catch (_) {}
+}
+
 function logNyxFailure(where, status, code, chars) {
   try {
     const dir = app.getPath('userData');
@@ -1350,7 +1400,7 @@ async function sideSendNyx(p, key) {
               if (b2 != null) { nyxChat.balance = b2; saveChat(); }
               sideState = {
                 status: 'done', mode, result: rep2.trim(), error: '',
-                meta: Object.assign({}, sideState.meta, { via: 'nyx', cost: Number.isFinite(c2) ? c2 : null, balance: b2, shortened: true }),
+                meta: Object.assign({}, sideState.meta, { via: 'nyx', cost: Number.isFinite(c2) ? c2 : null, balance: b2, shortened: true, excerpt: (p && p.excerpt) || '' }),
                 pending: null
               };
               return;
@@ -1372,7 +1422,7 @@ async function sideSendNyx(p, key) {
     }
     sideState = {
       status: 'done', mode, result: reply.trim(), error: '',
-      meta: Object.assign({}, sideState.meta, { via: 'nyx', cost: Number.isFinite(cost) ? cost : null, balance: bal }),
+      meta: Object.assign({}, sideState.meta, { via: 'nyx', cost: Number.isFinite(cost) ? cost : null, balance: bal, excerpt: (p && p.excerpt) || '' }),
       pending: null
     };
   } catch (err) {
@@ -2715,6 +2765,13 @@ function createWindow() {
         if (v) setNyxKey(v);
         console.log('[nyx:keyfile]', v ? 'loaded' : 'empty');
       } catch (e) { console.log('[nyx:keyfile:err]', e && e.message); }
+    }, 2500);
+    if (process.env.NYX_AIKEY_FILE) setTimeout(() => {
+      try {
+        const v = fs.readFileSync(process.env.NYX_AIKEY_FILE, 'utf8').trim();
+        if (v) sessionKey = v;
+        console.log('[ai:keyfile]', v ? 'loaded' : 'empty');
+      } catch (e) { console.log('[ai:keyfile:err]', e && e.message); }
     }, 2500);
     if (process.env.NYX_SIDE) setTimeout(() => { openSide(); }, Number(process.env.NYX_SIDE) || 4000);
     if (process.env.NYX_CHAT_SEND) setTimeout(() => { nyxChatSend(process.env.NYX_CHAT_SEND); }, Number(process.env.NYX_CHAT_AT) || 7000);

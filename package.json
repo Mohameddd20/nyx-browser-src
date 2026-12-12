@@ -1,7 +1,7 @@
 {
   "name": "nyx-browser",
   "productName": "Nyx Browser",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "A Chromium browser shell (Electron) with tabs, address bar and a dark Nyx theme.",
   "main": "main.js",
   "scripts": {

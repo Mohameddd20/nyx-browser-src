@@ -141,11 +141,19 @@ function renderDone(v) {
   row.appendChild(button('ابدأ من جديد', 'ghost', () => act({ type: 'cancel' })));
   main.appendChild(row);
   if (window.speechSynthesis && !arabicVoice()) {
-    main.appendChild(el('div', 'foot', 'مفيش صوت عربي متسطّب على الجهاز، فالقراءة بصوت مش هتشتغل غير لما تضيف صوت عربي من إعدادات ويندوز.'));
+    const note = el('div', 'foot',
+      'مفيش صوت عربي على الجهاز، فالقراءة بصوت مش هتشتغل. لإضافته في ويندوز: الإعدادات ← الوقت واللغة ← اللغة ← إضافة لغة ← العربية (مصر) ← علّم على «الكلام / Speech» ← ثبّت ← اقفل المتصفح وافتحه.');
+    note.style.color = 'var(--text)';
+    main.appendChild(note);
   }
   if (v.meta && v.meta.chars) {
-    main.appendChild(el('div', 'foot',
-      'اتبعت ' + v.meta.chars.toLocaleString('en-US') + ' حرف لـ ' + (v.ai.host || 'المزوّد') + '.'));
+    const det = el('details', 'sent');
+    const sum = el('summary', null, 'النص اللي اتبعت (' + v.meta.chars.toLocaleString('en-US') + ' حرف)');
+    det.appendChild(sum);
+    const ex = el('pre', 'preview', (v.meta.excerpt || '') + (v.meta.chars > 280 ? '\n…' : ''));
+    det.appendChild(ex);
+    main.appendChild(det);
+    main.appendChild(el('div', 'foot', 'اتبعت لـ ' + (v.ai.host || 'nyx') + (v.meta.shortened ? ' — بعد ما قصّرت النص تلقائيًا.' : '.')));
   }
 }
 
