@@ -65,6 +65,7 @@
         "owner": "Mohameddd20",
         "repo": "nyx-browser"
       }
-    ]
+    ],
+    "electronDist": "node_modules/electron/dist"
   }
 }
