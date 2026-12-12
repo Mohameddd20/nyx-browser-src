@@ -4,71 +4,10 @@
   "version": "0.8.0",
   "description": "A Chromium browser shell (Electron) with tabs, address bar and a dark Nyx theme.",
   "main": "main.js",
-  "scripts": {
-    "start": "electron .",
-    "pack:win": "npx --yes @electron/packager . \"Nyx Browser\" --platform=win32 --arch=x64 --out=dist --overwrite --asar",
-    "dist:win": "electron-builder --win nsis --x64"
-  },
   "author": "Mohamed Ahmed",
   "license": "MIT",
   "private": true,
-  "devDependencies": {
-    "electron": "https://github.com/castlabs/electron-releases#v45.5.0+wvcus",
-    "electron-builder": "^26.18.0"
-  },
   "dependencies": {
     "electron-updater": "^6.8.11"
-  },
-  "build": {
-    "appId": "ai.nyx.browser",
-    "productName": "Nyx Browser",
-    "copyright": "Nyx",
-    "directories": {
-      "output": "release",
-      "buildResources": "build"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "panel-preload.js",
-      "internal-preload.js",
-      "side-preload.js",
-      "lib/**/*",
-      "ui/**/*",
-      "fonts/**/*",
-      "data/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "build/icon.ico",
-      "artifactName": "Nyx-Browser-Setup.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "shortcutName": "Nyx Browser",
-      "allowElevation": false
-    },
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "Mohameddd20",
-        "repo": "nyx-browser"
-      }
-    ],
-    "electronDownload": {
-      "version": "45.5.0+wvcus",
-      "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
-    }
   }
 }

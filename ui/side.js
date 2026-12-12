@@ -37,6 +37,9 @@ function renderNotConfigured(v) {
   const card = el('div', 'card');
   const p = el('p', 'hint', 'روح للإعدادات، حط رابط المزوّد واسم الموديل والمفتاح. المفتاح بيتخزن مشفّر على الجهاز، ومش بيتبعت لأي حتة غير المزوّد نفسه.');
   card.appendChild(p);
+  const nyxLine = el('p', 'hint', 'لو معاك مفتاح nyx: الإعدادات ← «مساعد nyx» ← خانة «مفتاح nyx»، وبعدها اللوحة بتشتغل بيه من غير أي مزوّد تاني.');
+  nyxLine.style.color = 'var(--text)';
+  card.appendChild(nyxLine);
   card.appendChild(button('افتح الإعدادات', 'primary', () => act({ type: 'settings' })));
   main.appendChild(card);
   main.appendChild(el('div', 'foot', 'مفيش أي حاجة بتتقري من الصفحة قبل ما تضغط على زرار.'));
@@ -86,7 +89,7 @@ function renderPreview(v) {
   row.appendChild(button('إلغاء', 'ghost', () => act({ type: 'cancel' })));
   main.appendChild(row);
 
-  main.appendChild(el('div', 'foot', 'الموديل: ' + (v.ai.model || '—')));
+  main.appendChild(el('div', 'foot', 'الموديل: ' + ((v.chat && v.chat.hasKey) ? 'nyx' : (v.ai.model || '—'))));
 }
 
 function renderLoading(v) {
@@ -177,8 +180,28 @@ function renderKeyNeeded(v) {
   main.appendChild(el('div', 'foot', 'المزوّد: ' + (v.ai.host || '—') + ' · الموديل: ' + (v.ai.model || '—')));
 }
 
+let busyWatchdog = null;
+
+function armBusyWatchdog(busy) {
+  if (busyWatchdog) { clearTimeout(busyWatchdog); busyWatchdog = null; }
+  if (!busy) return;
+  busyWatchdog = setTimeout(() => {
+    busyWatchdog = null;
+    if (!view) return;
+    const c = view.chat || {};
+    if (!c.busy) return;
+    view.chat = Object.assign({}, c, {
+      busy: false,
+      error: 'الطلب واقف من غير رد. اتأكد من النت وجرب تاني.'
+    });
+    act({ type: 'chat-unstick' });
+    render(view);
+  }, 95000);
+}
+
 function renderChat(v) {
   const c = v.chat || {};
+  armBusyWatchdog(!!c.busy);
   const wrap = el('div', 'chat');
 
   if (!c.hasKey || c.keyNeeded) {
@@ -253,7 +276,8 @@ function render(v) {
   view = v;
   siteEl.textContent = v.site || '';
   main.replaceChildren();
-  if (v.status === 'preview' || v.status === 'loading' || v.status === 'done' || v.status === 'error') {
+  const nyxReady = !!(v.chat && v.chat.hasKey);
+  if (!nyxReady && (v.status === 'preview' || v.status === 'loading' || v.status === 'done' || v.status === 'error')) {
     if (!v.ai || !v.ai.endpoint || !v.ai.model) return renderNotConfigured(v);
     if (!v.ai.keyStored && !v.ai.sessionKey) return renderKeyNeeded(v);
   }

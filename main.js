@@ -2356,6 +2356,7 @@ ipcMain.handle('side:act', (_e, msg) => {
     case 'session-key': sessionKey = String(msg.value || '').trim(); pushSide(); return true;
     case 'forget-key': sessionKey = ''; pushSide(); return true;
     case 'chat-send': nyxChatSend(msg.text); return true;
+    case 'chat-unstick': nyxChat.busy = false; pushSide(); return true;
     case 'chat-clear':
       nyxChat.messages = []; nyxChat.lastCost = null; nyxChat.error = ''; saveChat(); pushSide(); return true;
     case 'chat-balance': return nyxBalance();
