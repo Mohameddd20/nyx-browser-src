@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -36,12 +36,19 @@ jobs:
             release/Nyx-Browser-Setup.exe
             release/latest.yml
 
-      - name: Attach the installer to the release
+      # The code stays in this private repo. Only the two files the updater needs
+      # land on the public repo, so anyone can download and update without seeing source.
+      - name: Publish the release to the public repo
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          body_path: .github/RELEASE-BODY-ar.md
-          files: |
-            release/Nyx-Browser-Setup.exe
-            release/latest.yml
-          fail_on_unmatched_files: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          REPO="Mohameddd20/nyx-browser"
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --title "$TAG" --notes-file .github/RELEASE-BODY-ar.md
+          fi
+          gh release upload "$TAG" release/Nyx-Browser-Setup.exe release/latest.yml --repo "$REPO" --clobber
+          gh release view "$TAG" --repo "$REPO" --json assets,isDraft,url

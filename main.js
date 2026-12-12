@@ -185,6 +185,7 @@ function pushState() {
     profileName: s.profileName || '',
     sideOpen,
     banner,
+    update: lastUpd || (updater ? updater.status() : null),
     locked,
     mode: s.mode || 'pro',
     chromeHeight: chromeHeight()
@@ -2109,6 +2110,7 @@ function setBanner(next) {
   if (!same) { layout(); pushState(); }
 }
 
+let lastUpd = null;
 let updFailures = 0;
 let updFailTold = false;
 const updAnnounced = new Set();
@@ -2118,6 +2120,7 @@ const updDismissed = new Set();
 // nothing is announced until a build is downloaded and ready to install, and a
 // failed check says nothing unless it keeps failing.
 function handleUpdaterState(st) {
+  lastUpd = Object.assign({}, lastUpd || {}, st);
   {
     const v = st.version || '';
     if (st.status === 'ready') {
@@ -2139,6 +2142,7 @@ function handleUpdaterState(st) {
       setBanner(null);
     }
     notifyInternal();
+    pushState();
   }
 }
 
@@ -2168,7 +2172,7 @@ function internalData() {
     settings: (() => { const s = Object.assign({}, settings.get()); delete s.updateOwner; delete s.updateRepo; return s; })(),
     engines: Object.entries(ENGINES).map(([id, e]) => ({ id, label: e.label })),
     blocker: { size: blocker ? blocker.size : 0, total: blockedTotal },
-    update: updater ? updater.status() : null,
+    update: lastUpd || (updater ? updater.status() : null),
     resume: (() => { const r = resumeState ? resumeState.get() : { tabs: [] }; return { count: (r.tabs || []).length, at: r.at || 0 }; })(),
     lockOn: lockIsOn(),
     ai: aiInfo(),
@@ -2830,6 +2834,11 @@ app.whenReady().then(async () => {
     setInterval(autoUpdateTick, UPDATE_INTERVAL);
   }
   if (process.env.NYX_UPD === 'ready') setTimeout(() => handleUpdaterState({ status: 'ready', version: '0.3.2' }), 3000);
+  if (process.env.NYX_UPD === 'checking') setTimeout(() => handleUpdaterState({ status: 'checking' }), Number(process.env.NYX_UPD_AT) || 3000);
+  if (process.env.NYX_UPD === 'downloading') {
+    const at = Number(process.env.NYX_UPD_AT) || 3000;
+    [8, 34, 61, 73].forEach((p, i) => setTimeout(() => handleUpdaterState({ status: 'downloading', percent: p, version: '0.8.1' }), at + i * 700));
+  }
   if (process.env.NYX_UPD === 'fail') setTimeout(() => {
     handleUpdaterState({ status: 'error', message: 'net::ERR_INTERNET_DISCONNECTED' });
     handleUpdaterState({ status: 'error', message: 'net::ERR_INTERNET_DISCONNECTED' });

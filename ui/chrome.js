@@ -14,6 +14,10 @@ const bannerEl = document.getElementById('banner');
 const bannerText = document.getElementById('bannerText');
 const bannerBtn = document.getElementById('bannerBtn');
 const bannerClose = document.getElementById('bannerClose');
+const updPill = document.getElementById('updPill');
+const updText = document.getElementById('updText');
+const updTrack = document.getElementById('updTrack');
+const updBar = document.getElementById('updBar');
 
 let state = {
   tabs: [], activeId: null, url: '', display: '', loading: false,
@@ -162,6 +166,52 @@ function renderAddress() {
   else scheme.classList.add('insecure');
 }
 
+let updShownAt = 0;
+let updCheckingTimer = null;
+
+function arabicNum(n) {
+  return String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+}
+
+// The update shows itself: a small pill while it looks and downloads, and a red
+// "ready" state you can click. Nothing appears for a check that finds nothing.
+function renderUpdate() {
+  const u = state.update || null;
+  const status = u && u.status ? u.status : 'idle';
+  const show = (text, opts) => {
+    updPill.hidden = false;
+    updPill.classList.toggle('ready', !!(opts && opts.ready));
+    updText.textContent = text;
+    const withTrack = !!(opts && typeof opts.percent === 'number');
+    updTrack.hidden = !withTrack;
+    if (withTrack) updBar.style.width = Math.max(2, Math.min(100, opts.percent)) + '%';
+  };
+  if (status === 'ready') {
+    if (updCheckingTimer) { clearTimeout(updCheckingTimer); updCheckingTimer = null; }
+    show('تحديث جاهز — أعد التشغيل', { ready: true });
+    return;
+  }
+  if (status === 'downloading' || status === 'available') {
+    if (updCheckingTimer) { clearTimeout(updCheckingTimer); updCheckingTimer = null; }
+    show('بينزّل التحديث ' + arabicNum(u.percent || 0) + '٪', { percent: u.percent || 0 });
+    return;
+  }
+  if (status === 'checking') {
+    // a check that finishes in a blink should not flash a label
+    if (!updPill.hidden) { show('بيدوّر على تحديث…', {}); return; }
+    if (!updCheckingTimer) {
+      updCheckingTimer = setTimeout(() => {
+        updCheckingTimer = null;
+        if (state.update && state.update.status === 'checking') show('بيدوّر على تحديث…', {});
+      }, 1400);
+    }
+    return;
+  }
+  if (updCheckingTimer) { clearTimeout(updCheckingTimer); updCheckingTimer = null; }
+  updPill.hidden = true;
+  updPill.classList.remove('ready');
+}
+
 function render() {
   renderTabs();
   renderAddress();
@@ -189,6 +239,7 @@ function render() {
     bannerEl.hidden = true;
   }
 
+  renderUpdate();
   renderLock();
   const lite = state.mode === 'lite';
   const askBtn = document.getElementById('askNyx');
@@ -307,6 +358,9 @@ const sideBtn = document.getElementById('sideBtn');
 sideBtn.addEventListener('click', () => send({ type: 'side' }));
 bannerBtn.addEventListener('click', () => send({ type: (state.banner && state.banner.action === 'open-external') ? 'banner-open-external' : 'banner-install' }));
 bannerClose.addEventListener('click', () => send({ type: 'banner-dismiss' }));
+updPill.addEventListener('click', () => {
+  if (state.update && state.update.status === 'ready') send({ type: 'banner-install' });
+});
 
 address.addEventListener('focus', () => { editing = true; requestAnimationFrame(() => address.select()); });
 address.addEventListener('blur', () => { editing = false; renderAddress(); });
