@@ -27,6 +27,17 @@ function reportCrash(where, err) {
     }
   } catch (_) {}
 }
+// Wrap every IPC handler so a crash names its channel in the log instead of
+// reaching the user as a raw exception dialog.
+const _ipcHandle = ipcMain.handle.bind(ipcMain);
+ipcMain.handle = (channel, fn) => _ipcHandle(channel, async (...args) => {
+  try { return await fn(...args); } catch (e) { reportCrash('ipc.handle:' + channel, e); return null; }
+});
+const _ipcOn = ipcMain.on.bind(ipcMain);
+ipcMain.on = (channel, fn) => _ipcOn(channel, (...args) => {
+  try { fn(...args); } catch (e) { reportCrash('ipc.on:' + channel, e); }
+});
+
 process.on('uncaughtException', (err) => reportCrash('uncaughtException', err));
 process.on('unhandledRejection', (err) => reportCrash('unhandledRejection', err));
 const TABSTRIP = 44;
