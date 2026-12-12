@@ -66,6 +66,9 @@
         "repo": "nyx-browser"
       }
     ],
-    "electronDist": "node_modules/electron/dist"
+    "electronDownload": {
+      "version": "45.5.0+wvcus",
+      "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
+    }
   }
 }
