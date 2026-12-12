@@ -1296,6 +1296,14 @@ async function sidePrepare(mode) {
 /* The assistant can run on nyx's own backend with the same key the chat panel uses,
    so a page summary is spent from his existing credits. The instruction has to travel
    inside the message: the endpoint takes { message, lang, history } and has no system role. */
+function logNyxFailure(where, status, code, chars) {
+  try {
+    const dir = app.getPath('userData');
+    fs.appendFileSync(path.join(dir, 'nyx-errors.log'),
+      new Date().toISOString() + ' ' + where + ' status=' + status + ' code=' + code + ' chars=' + chars + '\n');
+  } catch (_) {}
+}
+
 async function sideSendNyx(p, key) {
   const mode = sideState.mode;
   const lang = settings.get().aiLanguage || 'العربية';
@@ -1318,7 +1326,41 @@ async function sideSendNyx(p, key) {
     let j = {};
     try { j = JSON.parse(raw); } catch (_) {}
     if (!res.ok || (j && j.ok === false)) {
-      throw new Error(nyxErrText(res.status, j && j.error));
+      const code = String((j && j.error) || '');
+      logNyxFailure('side:' + mode, res.status, code, text.length);
+      // A page that is too long or too repetitive makes the model answer with nothing.
+      // Halving the text usually gets a real summary, so try once before giving up.
+      if (/EMPTY_REPLY|UPSTREAM|TIMEOUT/i.test(code) || res.status >= 500) {
+        const shorter = text.slice(0, Math.max(1200, Math.floor(text.length / 2)));
+        if (shorter.length < text.length) {
+          const r2 = await fetch(NYX_BASE + '/api/chat', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+            body: JSON.stringify({ message: ask + shorter, lang: 'ar', history: [] }),
+            signal: controller.signal
+          });
+          const raw2 = await r2.text();
+          let j2 = {};
+          try { j2 = JSON.parse(raw2); } catch (_) {}
+          if (r2.ok && !(j2 && j2.ok === false)) {
+            const rep2 = j2.reply != null ? String(j2.reply) : '';
+            if (rep2.trim()) {
+              const c2 = Number(j2.creditsCharged);
+              const b2 = j2.creditsBalance != null ? Number(j2.creditsBalance) : null;
+              if (b2 != null) { nyxChat.balance = b2; saveChat(); }
+              sideState = {
+                status: 'done', mode, result: rep2.trim(), error: '',
+                meta: Object.assign({}, sideState.meta, { via: 'nyx', cost: Number.isFinite(c2) ? c2 : null, balance: b2, shortened: true }),
+                pending: null
+              };
+              return;
+            }
+          }
+          logNyxFailure('side:' + mode + ':retry', r2.status, String((j2 && j2.error) || ''), shorter.length);
+          throw new Error(nyxErrText(r2.status, j2 && j2.error));
+        }
+      }
+      throw new Error(nyxErrText(res.status, code));
     }
     const reply = j.reply != null ? String(j.reply) : (j.message != null ? String(j.message) : '');
     if (!reply.trim()) throw new Error('رد فاضي من nyx.');
@@ -1468,15 +1510,20 @@ function saveChat() {
 }
 
 function nyxErrText(status, code) {
-  const c = String(code || '');
-  if (status === 401 || status === 403 || /AUTH|UNAUTHORIZED|INVALID_KEY|KEY/i.test(c)) {
-    return 'المفتاح مرفوض. اتأكد إنه صح وإنه لسه شغال من صفحة nyx.';
+  const c = String(code || '').toUpperCase();
+  const tail = ' [' + (status || '?') + (c ? ' ' + c : '') + ']';
+  if (/EMPTY_REPLY/.test(c)) return 'الصفحة طويلة أو مليانة تكرار على رد واحد. جرّب تلخص جزء منها أو ابعت سؤالك في الشات.' + tail;
+  if (/INSUFFICIENT_CREDITS|NO_CREDITS|QUOTA/.test(c) || status === 402) return 'الرصيد خلص. اشحن من حسابك في nyx وجرب تاني.' + tail;
+  if (/MODEL_NOT_CONFIGURED|NO_MODEL|MODEL_MISSING/.test(c)) return 'موديل nyx مش متظبط على السيرفر. ده من ناحية الخدمة مش منك، وبلغنا.' + tail;
+  if (/UPSTREAM|PROVIDER_ERROR|TIMEOUT/.test(c)) return 'الموديل اللي ورا nyx ماردّش. جرّب تاني بعد لحظة.' + tail;
+  if (/AUTH|UNAUTHORIZED|INVALID_KEY|INVALID_API_KEY|KEY/.test(c) || status === 401 || status === 403) {
+    return 'المفتاح مرفوض. اتأكد إنه صح وإنه لسه شغال من صفحة nyx.' + tail;
   }
-  if (status === 402 || /CREDIT|QUOTA|INSUFFICIENT/i.test(c)) return 'الرصيد خلص. اشحن من حسابك في nyx وجرب تاني.';
-  if (status === 429 || /RATE|LIMIT|BUSY|MODEL_BUSY/i.test(c)) return 'الطلبات كتير دلوقتي. استنى دقيقة وجرب تاني.';
-  if (status === 404) return 'الخدمة مش لاقية الطلب ده. جرّب تحديث المتصفح.';
-  if (status >= 500) return 'خدمة nyx فيها مشكلة دلوقتي. جرّب بعد شوية.';
-  return 'nyx رد بخطأ ' + (status || '') + (c ? ' (' + c + ')' : '') + '.';
+  if (/RATE|LIMIT|BUSY|MODEL_BUSY/.test(c) || status === 429) return 'الطلبات كتير دلوقتي. استنى دقيقة وجرب تاني.' + tail;
+  if (status === 404) return 'الخدمة مش لاقية الطلب ده. جرّب تحديث المتصفح.' + tail;
+  if (status === 413) return 'النص اللي اتبعت كبير على السيرفر. جرّب تلخص جزء أصغر من الصفحة.' + tail;
+  if (status >= 500) return 'خدمة nyx ردت بخطأ في السيرفر. جرّب تاني، ولو كرر نفسه ابعتلنا الكود اللي بين القوسين.' + tail;
+  return 'nyx رد بخطأ' + tail + '.';
 }
 
 async function nyxBalance() {
